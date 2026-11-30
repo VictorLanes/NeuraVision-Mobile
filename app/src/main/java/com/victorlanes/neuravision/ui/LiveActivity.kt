@@ -234,6 +234,7 @@ class LiveActivity : AppCompatActivity() {
     }
 
     private fun startTile(engine: LibVLC, tile: CameraTile, channel: Int, sub: Boolean) {
+        tile.onError = null
         if (live) {
             tile.errorText = "Sem sinal"
             val url = Rtsp.url(host, port, device.user, device.pass, channel, sub, device.path)
@@ -242,8 +243,21 @@ class LiveActivity : AppCompatActivity() {
             tile.errorText = "Sem gravação neste horário"
             val start = Date(anchorTime)
             val end = Date(anchorTime + 3 * 3_600_000L)
-            val url = Rtsp.playbackUrl(host, port, device.user, device.pass, channel, start, end)
-            tile.play(engine, url, channel, "Câmera $channel", sub = false)
+            // no mosaico pede a gravação na qualidade leve (substream); se o DVR não tiver, usa a principal
+            val light = sub
+            val url = Rtsp.playbackUrl(host, port, device.user, device.pass, channel, start, end,
+                subtype = if (light) 1 else null)
+            var retried = false
+            tile.onError = {
+                if (light && !retried && tile.isAttachedToWindow && !live) {
+                    retried = true
+                    val again = Rtsp.playbackUrl(host, port, device.user, device.pass, channel,
+                        Date(currentTime()), end, subtype = null)
+                    tile.post { tile.play(engine, again, channel, "Câmera $channel", sub = false) }
+                    true
+                } else false
+            }
+            tile.play(engine, url, channel, "Câmera $channel", sub = light)
         }
         if (paused) tile.postDelayed({ tile.pause() }, 1500)
     }
@@ -459,8 +473,13 @@ class LiveActivity : AppCompatActivity() {
             val loading = days.any { pending.contains(key(ch, it)) }
             TimelineView.Row("C$ch", segs, loading)
         }
-        if (searchError != null) {
-            b.tlInfo.text = searchError
+        val rows = b.timeline.rows
+        val allLoaded = rows.isNotEmpty() && rows.none { it.loading } &&
+            timelineChannels().all { ch -> days.all { cacheAt.containsKey(key(ch, it)) } }
+        val msg = searchError ?: if (allLoaded && rows.all { it.segments.isEmpty() })
+            "O DVR não informou gravações neste dia para estas câmeras." else null
+        if (msg != null) {
+            b.tlInfo.text = msg
             b.tlInfo.visibility = View.VISIBLE
         } else b.tlInfo.visibility = View.GONE
     }
@@ -484,8 +503,14 @@ class LiveActivity : AppCompatActivity() {
                 } catch (e: RecordingSearch.AuthException) {
                     searchError = "O DVR recusou usuário/senha ao buscar as gravações."
                 } catch (e: Exception) {
-                    searchError = "Não consegui ler a lista de gravações (porta HTTP ${device.httpPortFor(remote)}). " +
-                        "Você ainda pode arrastar a linha do tempo para ver a gravação."
+                    val why = when (e) {
+                        is java.net.SocketTimeoutException, is java.net.ConnectException ->
+                            "a porta HTTP ${device.httpPortFor(remote)} não respondeu" +
+                                (if (remote) " (redirecione essa porta no roteador)" else "")
+                        else -> e.message ?: e.javaClass.simpleName
+                    }
+                    searchError = "Não consegui ler a lista de gravações: $why. " +
+                        "Arrastar a linha do tempo ainda toca a gravação."
                 } finally {
                     cacheAt[k] = System.currentTimeMillis()
                     pending.remove(k)

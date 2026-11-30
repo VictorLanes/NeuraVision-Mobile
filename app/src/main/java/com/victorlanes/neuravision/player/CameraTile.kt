@@ -39,6 +39,8 @@ class CameraTile @JvmOverloads constructor(
     var onPlaying: (() -> Unit)? = null
     /** Mensagem mostrada quando o stream falha (ao vivo x gravação). */
     var errorText: String = "Sem sinal"
+    /** Disparado quando o stream falha (a tela pode tentar outra URL). Retorne true se tratou. */
+    var onError: (() -> Boolean)? = null
 
     var paused = false
         private set
@@ -91,7 +93,7 @@ class CameraTile @JvmOverloads constructor(
             when (ev.type) {
                 MediaPlayer.Event.Playing -> { hideStatus(); onPlaying?.invoke() }
                 MediaPlayer.Event.Buffering -> if (ev.buffering < 100f && player?.isPlaying != true) showStatus("Carregando…", false)
-                MediaPlayer.Event.EncounteredError -> showStatus(errorText, true)
+                MediaPlayer.Event.EncounteredError -> if (onError?.invoke() != true) showStatus(errorText, true)
                 MediaPlayer.Event.EndReached -> showStatus(errorText, true)
             }
         }
@@ -155,19 +157,26 @@ class CameraTile @JvmOverloads constructor(
         }
     }
 
+    /**
+     * Para o vídeo. O stop() do libVLC em RTSP pode demorar segundos (espera o DVR fechar a sessão),
+     * então só desligamos a imagem aqui e o resto roda em segundo plano — a tela não trava.
+     */
     fun stop() {
-        player?.let { mp ->
-            try {
-                if (recording) { try { mp.record(null) } catch (e: Throwable) {} ; recording = false; b.recDot.visibility = View.GONE }
-                mp.setEventListener(null)
-                if (mp.isPlaying) mp.stop()
-                mp.detachViews()
-                mp.release()
-            } catch (e: Exception) {
-                // ignora erros ao liberar
-            }
-        }
+        val mp = player ?: return
         player = null
+        try {
+            if (recording) { try { mp.record(null) } catch (e: Throwable) {}; recording = false; b.recDot.visibility = View.GONE }
+            mp.setEventListener(null)
+            mp.detachViews()
+        } catch (e: Exception) { /* ignora */ }
+        releaser.execute {
+            try { mp.stop() } catch (e: Throwable) {}
+            try { mp.release() } catch (e: Throwable) {}
+        }
+    }
+
+    companion object {
+        private val releaser = java.util.concurrent.Executors.newCachedThreadPool()
     }
 
     private fun showStatus(text: String, error: Boolean) {

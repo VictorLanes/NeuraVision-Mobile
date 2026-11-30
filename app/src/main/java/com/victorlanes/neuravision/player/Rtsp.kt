@@ -28,10 +28,12 @@ object Rtsp {
      * URL de PLAYBACK (gravação) do DVR/NVR Intelbras/Dahua, por período.
      * Formato: rtsp://user:senha@host:porta/cam/playback?channel=N&starttime=AAAA_MM_DD_HH_MM_SS&endtime=...
      */
-    fun playbackUrl(host: String, port: Int, user: String, pass: String, channel: Int, start: Date, end: Date): String {
+    fun playbackUrl(host: String, port: Int, user: String, pass: String, channel: Int, start: Date, end: Date,
+                    subtype: Int? = null): String {
         val cred = if (user.isNotEmpty()) "${enc(user)}:${enc(pass)}@" else ""
         val f = SimpleDateFormat("yyyy_MM_dd_HH_mm_ss", Locale.US)
-        return "rtsp://$cred$host:$port/cam/playback?channel=$channel" +
+        val st = if (subtype != null) "&subtype=$subtype" else ""
+        return "rtsp://$cred$host:$port/cam/playback?channel=$channel$st" +
             "&starttime=${f.format(start)}&endtime=${f.format(end)}"
     }
 

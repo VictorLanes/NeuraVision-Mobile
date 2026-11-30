@@ -14,7 +14,8 @@ object VlcEngine {
             "--clock-synchro=0",
             "--no-sub-autodetect-file",
             "--avcodec-hw=any",      // usa decodificação por hardware quando possível (H.264/H.265)
-            "-vvv"
+            "--no-stats",
+            "-q"                     // sem log detalhado (o -vvv deixava tudo lento)
         )
         return LibVLC(context.applicationContext, options)
     }

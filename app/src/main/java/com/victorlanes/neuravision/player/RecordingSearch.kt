@@ -32,41 +32,54 @@ class RecordingSearch(
     /** Lista os trechos gravados de um canal entre [from] e [to] (milissegundos). */
     fun find(channel: Int, from: Long, to: Long): List<Segment> {
         val base = "/cgi-bin/mediaFileFind.cgi"
-        val obj = parse(get("$base?action=factory.create"))["result"]
-            ?: throw IllegalStateException("O DVR não respondeu à busca de gravações")
+        val created = request("$base?action=factory.create")
+        if (created.code == 404) throw IllegalStateException("este DVR não tem a busca de gravações por HTTP (404)")
+        if (created.code !in 200..299) throw IllegalStateException("DVR respondeu HTTP ${created.code} ao iniciar a busca")
+        val obj = parse(created.body)["result"]?.takeIf { it.isNotBlank() }
+            ?: created.body.trim().takeIf { it.isNotEmpty() && it.all { c -> c.isDigit() } }
+            ?: throw IllegalStateException("resposta inesperada do DVR: ${created.body.take(60)}")
 
         val out = mutableListOf<Segment>()
         try {
-            val q = "$base?action=findFile&object=$obj" +
+            val cond = "$base?action=findFile&object=$obj" +
                 "&condition.Channel=$channel" +
                 "&condition.StartTime=${enc(fmt.format(from))}" +
-                "&condition.EndTime=${enc(fmt.format(to))}" +
-                "&condition.Types[0]=dav"
-            val ok = get(q).trim()
-            if (!ok.startsWith("OK", ignoreCase = true)) return emptyList()   // nada gravado no período
+                "&condition.EndTime=${enc(fmt.format(to))}"
+            // alguns firmwares exigem o tipo "dav", outros recusam: tenta com e sem
+            var ok = accepted(request("$cond&condition.Types[0]=dav"))
+            if (!ok) ok = accepted(request(cond))
+            if (!ok) return emptyList()        // o DVR diz que não há nada gravado no período
 
             var guard = 0
             while (guard++ < 50) {
-                val page = parse(get("$base?action=findNextFile&object=$obj&count=100"))
+                val r = request("$base?action=findNextFile&object=$obj&count=100")
+                if (r.code !in 200..299) break
+                val page = parse(r.body)
                 val found = page["found"]?.toIntOrNull() ?: 0
                 if (found <= 0) break
                 for (i in 0 until found) {
-                    val s = page["items[$i].StartTime"]?.let { parseDate(it) } ?: continue
-                    val e = page["items[$i].EndTime"]?.let { parseDate(it) } ?: continue
+                    val st = page["items[$i].StartTime"]?.let { parseDate(it) } ?: continue
+                    val en = page["items[$i].EndTime"]?.let { parseDate(it) } ?: continue
                     val flags = page.filterKeys {
                         it.startsWith("items[$i].Flags") || it.startsWith("items[$i].Events")
                     }.values.joinToString(" ")
                     val event = flags.contains("Event", true) || flags.contains("Motion", true) ||
                         flags.contains("Alarm", true)
-                    out.add(Segment(s, e, event))
+                    out.add(Segment(st, en, event))
                 }
                 if (found < 100) break
             }
         } finally {
-            try { get("$base?action=close&object=$obj") } catch (e: Exception) {}
-            try { get("$base?action=destroy&object=$obj") } catch (e: Exception) {}
+            try { request("$base?action=close&object=$obj") } catch (e: Exception) {}
+            try { request("$base?action=destroy&object=$obj") } catch (e: Exception) {}
         }
         return merge(out.sortedBy { it.start })
+    }
+
+    private fun accepted(r: Resp): Boolean {
+        if (r.code !in 200..299) return false
+        val t = r.body.trim()
+        return !(t.startsWith("Error", true) || t.equals("false", true))
     }
 
     /** Junta trechos colados (o DVR costuma quebrar a gravação em arquivos de 1 h). */
@@ -81,7 +94,12 @@ class RecordingSearch(
         return res
     }
 
-    private fun parseDate(s: String): Long? = try { fmt.parse(s.trim())?.time } catch (e: Exception) { null }
+    private fun parseDate(s: String): Long? {
+        val t = s.trim().replace('T', ' ')
+        return try { fmt.parse(t)?.time } catch (e: Exception) {
+            try { SimpleDateFormat("yyyy-M-d H:m:s", Locale.US).parse(t)?.time } catch (e2: Exception) { null }
+        }
+    }
 
     private fun parse(body: String): Map<String, String> {
         val m = HashMap<String, String>()
@@ -99,23 +117,18 @@ class RecordingSearch(
     private var digest: Map<String, String>? = null
     private var nc = 0
 
-    private fun get(pathAndQuery: String): String {
+    private fun request(pathAndQuery: String): Resp {
         val first = open(pathAndQuery, authHeader(pathAndQuery))
-        if (first.code != 401) return first.check()
+        if (first.code != 401) return first
         val challenge = first.wwwAuth ?: throw AuthException()
         digest = if (challenge.startsWith("Digest", true)) parseChallenge(challenge) else null
         nc = 0
         val retry = open(pathAndQuery, authHeader(pathAndQuery, basicFallback = digest == null))
         if (retry.code == 401) throw AuthException()
-        return retry.check()
+        return retry
     }
 
-    private class Resp(val code: Int, val body: String, val wwwAuth: String?) {
-        fun check(): String {
-            if (code !in 200..299) throw IllegalStateException("DVR respondeu HTTP $code")
-            return body
-        }
-    }
+    private class Resp(val code: Int, val body: String, val wwwAuth: String?)
 
     private fun open(pathAndQuery: String, auth: String?): Resp {
         val c = URL("http://$host:$port$pathAndQuery").openConnection() as HttpURLConnection

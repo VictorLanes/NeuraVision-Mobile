@@ -4,7 +4,10 @@ App Android para ver as câmeras de um DVR/NVR Intelbras (ou qualquer equipament
 na rede local **e pela internet**, quando a cliente não estiver no estabelecimento.
 
 - Toca o vídeo RTSP direto do equipamento (motor **VLC**: lida com H.264/H.265, usuário e senha).
-- Mosaico de câmeras (1 / 4 / 9), toque para abrir em **tela cheia**, botão **HD/SD**.
+- Tela de **visualização** estilo Intelbras: mosaico ao vivo em cima e **linha do tempo** das gravações embaixo.
+  No mosaico, uma faixa por câmera (uma embaixo da outra); toque numa câmera e a linha do tempo mostra só ela.
+  Arraste a linha do tempo para trás para assistir a gravação daquele horário; **Ao vivo** volta para o tempo real.
+- Mosaico de câmeras (1 / 4 / 9), câmera sozinha, **tela cheia** (ou deite o celular), botão **HD/SD**.
 - Guarda vários equipamentos, cada um com **endereço local + DDNS**. O app usa o local no Wi-Fi do
   estabelecimento e troca para o **DDNS** automaticamente quando está fora.
 - Sem servidor e sem mensalidade. APK gerado pelo **GitHub Actions**.
@@ -39,6 +42,8 @@ Toque em **+** e preencha:
 | Acesso de fora (DDNS) | O endereço DDNS ou IP público (ver seção 4) |
 | Porta RTSP | Normalmente **554** |
 | Porta externa | Só se o roteador redireciona uma porta diferente (ex.: 5554 → 554) |
+| Porta HTTP | Porta web do DVR (normalmente **80**). Usada para desenhar na linha do tempo onde há gravação |
+| HTTP externa | Só se o roteador redireciona outra porta para a porta web do DVR |
 | Usuário / Senha | Login do DVR |
 | Nº de câmeras | Quantas câmeras mostrar |
 
@@ -69,7 +74,9 @@ No **roteador da loja**, redirecione a porta RTSP para o IP do DVR:
    - **Porta interna:** 554
    - **IP interno:** o IP do DVR (ex.: `192.168.1.108`)
    - **Protocolo:** TCP (pode deixar TCP/UDP)
-4. Salve. Se usou uma porta externa diferente (ex.: 5554), coloque-a no campo **Porta externa** do app.
+4. Para a **linha do tempo** funcionar de fora, crie outra regra igual para a **porta HTTP** do DVR (80, ou
+   uma externa diferente, ex.: 8080 → 80).
+5. Salve. Se usou uma porta externa diferente (ex.: 5554), coloque-a no campo **Porta externa** do app.
 
 > Dica Intelbras: alguns roteadores Intelbras chamam isso de **“Encaminhamento de porta”** em
 > *Avançado → NAT*. Nos TP-Link é *Encaminhamento → Servidores Virtuais*. Nos Mikrotik é *IP → Firewall → NAT*.

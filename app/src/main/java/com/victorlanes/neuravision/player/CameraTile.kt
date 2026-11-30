@@ -35,6 +35,13 @@ class CameraTile @JvmOverloads constructor(
     var onExpand: (() -> Unit)? = null
     var onMenu: (() -> Unit)? = null
     var onInfo: ((String) -> Unit)? = null
+    /** Disparado quando o vídeo realmente começa a tocar (usado para sincronizar a linha do tempo). */
+    var onPlaying: (() -> Unit)? = null
+    /** Mensagem mostrada quando o stream falha (ao vivo x gravação). */
+    var errorText: String = "Sem sinal"
+
+    var paused = false
+        private set
 
     // controle de versão (gravar é recurso da versão completa)
     var proEnabled: () -> Boolean = { true }
@@ -66,6 +73,7 @@ class CameraTile @JvmOverloads constructor(
         this.channel = channel
         setTitle(title)
         stop()
+        paused = false
         showStatus("Conectando…", false)
 
         val mp = MediaPlayer(engine)
@@ -81,13 +89,25 @@ class CameraTile @JvmOverloads constructor(
 
         mp.setEventListener { ev ->
             when (ev.type) {
-                MediaPlayer.Event.Playing -> hideStatus()
+                MediaPlayer.Event.Playing -> { hideStatus(); onPlaying?.invoke() }
                 MediaPlayer.Event.Buffering -> if (ev.buffering < 100f && player?.isPlaying != true) showStatus("Carregando…", false)
-                MediaPlayer.Event.EncounteredError -> showStatus("Sem sinal", true)
-                MediaPlayer.Event.EndReached -> showStatus("Sem sinal", true)
+                MediaPlayer.Event.EncounteredError -> showStatus(errorText, true)
+                MediaPlayer.Event.EndReached -> showStatus(errorText, true)
             }
         }
         mp.play()
+    }
+
+    fun pause() {
+        val mp = player ?: return
+        try { if (mp.isPlaying) mp.pause() } catch (e: Exception) {}
+        paused = true
+    }
+
+    fun resume() {
+        val mp = player ?: return
+        try { mp.play() } catch (e: Exception) {}
+        paused = false
     }
 
     // ------------------------------------------------------------ snapshot

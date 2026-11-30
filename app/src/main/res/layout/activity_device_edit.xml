@@ -52,6 +52,18 @@
                 </com.google.android.material.textfield.TextInputLayout>
             </LinearLayout>
 
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                <com.google.android.material.textfield.TextInputLayout style="@style/FieldHalf" android:hint="Porta HTTP (web)">
+                    <com.google.android.material.textfield.TextInputEditText android:id="@+id/httpPort" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:text="80" />
+                </com.google.android.material.textfield.TextInputLayout>
+                <Space android:layout_width="12dp" android:layout_height="1dp" />
+                <com.google.android.material.textfield.TextInputLayout style="@style/FieldHalf" android:hint="HTTP externa (se diferente)">
+                    <com.google.android.material.textfield.TextInputEditText android:id="@+id/httpPortRemote" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
+
+            <TextView style="@style/Hint" android:text="A porta HTTP é usada para mostrar na linha do tempo onde há gravação. Para funcionar de fora, redirecione também essa porta no roteador." />
+
             <TextView style="@style/Section" android:text="Acesso e câmeras" />
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">

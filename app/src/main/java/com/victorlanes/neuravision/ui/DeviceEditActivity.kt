@@ -47,6 +47,8 @@ class DeviceEditActivity : AppCompatActivity() {
         b.hostRemote.setText(device.hostRemote)
         b.port.setText(device.port.toString())
         b.portRemote.setText(if (device.portRemote > 0) device.portRemote.toString() else "")
+        b.httpPort.setText(device.httpPort.toString())
+        b.httpPortRemote.setText(if (device.httpPortRemote > 0) device.httpPortRemote.toString() else "")
         b.user.setText(device.user)
         b.pass.setText(device.pass)
         b.channels.setText(device.channels.toString())
@@ -72,6 +74,8 @@ class DeviceEditActivity : AppCompatActivity() {
             hostRemote = remote
             port = b.port.text.toString().toIntOrNull() ?: 554
             portRemote = b.portRemote.text.toString().toIntOrNull() ?: 0
+            httpPort = b.httpPort.text.toString().toIntOrNull() ?: 80
+            httpPortRemote = b.httpPortRemote.text.toString().toIntOrNull() ?: 0
             user = b.user.text.toString().trim().ifEmpty { "admin" }
             pass = b.pass.text.toString()
             channels = b.channels.text.toString().toIntOrNull()?.coerceIn(1, 64) ?: 4

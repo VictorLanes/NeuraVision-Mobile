@@ -21,9 +21,16 @@ data class Device(
     var pass: String = "",
     var channels: Int = 4,
     var path: String = "",            // vazio = /cam/realmonitor?channel={ch}&subtype={st}
-    var startChannel: Int = 1
+    var startChannel: Int = 1,
+    var httpPort: Int = 80,           // porta web do DVR (lista de gravações para a linha do tempo)
+    var httpPortRemote: Int = 0       // 0 = mesma porta HTTP local
 ) {
     fun portFor(remote: Boolean): Int = if (remote && portRemote > 0) portRemote else port
+
+    fun httpPortFor(remote: Boolean): Int {
+        val p = if (httpPort > 0) httpPort else 80
+        return if (remote && httpPortRemote > 0) httpPortRemote else p
+    }
 
     fun hasRemote(): Boolean = hostRemote.isNotBlank()
     fun hasLocal(): Boolean = hostLocal.isNotBlank()

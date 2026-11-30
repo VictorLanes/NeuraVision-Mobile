@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#05080B"
@@ -7,6 +8,7 @@
 
     <!-- barra superior -->
     <LinearLayout
+        android:id="@+id/topBar"
         android:layout_width="match_parent"
         android:layout_height="48dp"
         android:background="@color/accent"
@@ -21,8 +23,7 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:padding="9dp"
             android:src="@drawable/ic_back"
-            app:tint="#FFFFFF"
-            xmlns:app="http://schemas.android.com/apk/res-auto" />
+            app:tint="#FFFFFF" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -35,7 +36,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:singleLine="true"
-                android:text="DVR"
+                android:text="Visualização"
                 android:textColor="#FFFFFF"
                 android:textSize="15sp"
                 android:textStyle="bold" />
@@ -49,36 +50,13 @@
                 android:textColor="#D8EEFB"
                 android:textSize="11sp" />
         </LinearLayout>
-
-        <Button
-            android:id="@+id/btnHd"
-            android:layout_width="wrap_content"
-            android:layout_height="36dp"
-            android:background="@drawable/badge_outline"
-            android:minWidth="48dp"
-            android:paddingHorizontal="10dp"
-            android:text="SD"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp"
-            android:visibility="gone" />
-
-        <ImageView
-            android:id="@+id/btnLayout"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="2dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:padding="8dp"
-            android:src="@drawable/ic_grid"
-            app:tint="#FFFFFF"
-            xmlns:app="http://schemas.android.com/apk/res-auto" />
     </LinearLayout>
 
-    <!-- mosaico -->
+    <!-- câmeras ao vivo / gravação -->
     <FrameLayout
+        android:id="@+id/videoBox"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_height="220dp">
 
         <GridLayout
             android:id="@+id/grid"
@@ -95,41 +73,199 @@
             android:textColor="#BFD4E6"
             android:textSize="14sp"
             android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/modeBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|end"
+            android:layout_margin="6dp"
+            android:background="#CC000000"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="2dp"
+            android:text="GRAVAÇÃO"
+            android:textColor="#F5A623"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
     </FrameLayout>
 
-    <!-- paginação -->
+    <!-- faixa de controles do mosaico -->
     <LinearLayout
-        android:id="@+id/pager"
+        android:id="@+id/strip"
         android:layout_width="match_parent"
-        android:layout_height="46dp"
-        android:background="@color/card"
-        android:gravity="center"
-        android:orientation="horizontal"
-        android:visibility="gone">
+        android:layout_height="40dp"
+        android:background="#0B1118"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-        <Button
+        <ImageButton android:id="@+id/btnLayout" style="@style/StripBtn" android:src="@drawable/ic_grid" android:contentDescription="Mosaico" />
+
+        <TextView
             android:id="@+id/btnPrev"
-            style="?android:attr/buttonBarButtonStyle"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:text="◀ Anterior"
-            android:textColor="@color/text" />
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:gravity="center"
+            android:text="◀"
+            android:textColor="#FFFFFF" />
 
         <TextView
             android:id="@+id/pageLabel"
-            android:layout_width="64dp"
-            android:layout_height="wrap_content"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
             android:gravity="center"
             android:text="1/1"
             android:textColor="@color/text"
+            android:textSize="12sp"
             android:textStyle="bold" />
 
-        <Button
+        <TextView
             android:id="@+id/btnNext"
-            style="?android:attr/buttonBarButtonStyle"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:text="Próxima ▶"
-            android:textColor="@color/text" />
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:gravity="center"
+            android:text="▶"
+            android:textColor="#FFFFFF" />
+
+        <TextView
+            android:id="@+id/btnHd"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:gravity="center"
+            android:text="SD"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <ImageButton android:id="@+id/btnFull" style="@style/StripBtn" android:src="@drawable/ic_expand" android:contentDescription="Tela cheia" />
+    </LinearLayout>
+
+    <!-- linha do tempo -->
+    <LinearLayout
+        android:id="@+id/panel"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@color/bg"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="10dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="LINHA DO TEMPO"
+                    android:textColor="@color/muted"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/rowsLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:singleLine="true"
+                    android:text="Todas as câmeras"
+                    android:textColor="@color/text"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <TextView android:id="@+id/chipZoom" style="@style/TlChip" android:text="30 min" />
+            <TextView android:id="@+id/chipDate" style="@style/TlChip" android:text="Hoje" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tlInfo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#2A1F12"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="4dp"
+            android:text=""
+            android:textColor="#F5C26B"
+            android:textSize="11sp"
+            android:visibility="gone" />
+
+        <com.victorlanes.neuravision.ui.TimelineView
+            android:id="@+id/timeline"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="■ contínua"
+                    android:textColor="#2FBF71"
+                    android:textSize="10sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="■ movimento/alarme"
+                    android:textColor="#F5A623"
+                    android:textSize="10sp" />
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/btnPlay"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/round_btn"
+                android:contentDescription="Pausar"
+                android:padding="10dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_pause"
+                android:tint="#17B0E8" />
+
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1">
+
+                <TextView
+                    android:id="@+id/btnLive"
+                    android:layout_width="wrap_content"
+                    android:layout_height="28dp"
+                    android:layout_gravity="end|center_vertical"
+                    android:background="@drawable/live_on"
+                    android:gravity="center"
+                    android:paddingHorizontal="12dp"
+                    android:text="● Ao vivo"
+                    android:textColor="#2FBF71"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </FrameLayout>
+        </LinearLayout>
     </LinearLayout>
 </LinearLayout>

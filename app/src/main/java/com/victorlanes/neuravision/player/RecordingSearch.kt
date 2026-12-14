@@ -17,6 +17,11 @@ class RecordingSearch(host: String, port: Int, user: String, pass: String) {
     }
 
     private val http = DahuaHttp(host, port, user, pass)
+
+    companion object {
+        const val WRONG_PORT = "a porta HTTP respondeu uma página da web em vez do DVR (provavelmente o roteador). " +
+            "No cadastro, em Portas, coloque a porta HTTP externa que o roteador redireciona para o DVR"
+    }
     private val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).apply { timeZone = TimeZone.getDefault() }
 
     /** Lista os trechos gravados de um canal entre [from] e [to] (milissegundos). */
@@ -25,6 +30,7 @@ class RecordingSearch(host: String, port: Int, user: String, pass: String) {
         val base = "/cgi-bin/mediaFileFind.cgi"
         val created = http.request("$base?action=factory.create")
         if (created.code == 404) throw IllegalStateException("este DVR não tem a busca de gravações por HTTP (404)")
+        if (created.html) throw IllegalStateException(WRONG_PORT)
         if (!created.ok) throw IllegalStateException("DVR respondeu HTTP ${created.code} ao iniciar a busca")
         val obj = created.pairs()["result"]?.takeIf { it.isNotBlank() }
             ?: created.body.trim().takeIf { it.isNotEmpty() && it.all { c -> c.isDigit() } }

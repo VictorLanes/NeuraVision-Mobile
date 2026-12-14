@@ -21,6 +21,8 @@ class DahuaHttp(
 
     class Resp(val code: Int, val body: String, val wwwAuth: String?) {
         val ok get() = code in 200..299
+        /** A porta respondeu uma página web (roteador / outro aparelho), não a API do DVR. */
+        val html get() = body.trimStart().startsWith("<")
         /** Corpo no formato chave=valor (uma por linha). */
         fun pairs(): Map<String, String> {
             val m = LinkedHashMap<String, String>()

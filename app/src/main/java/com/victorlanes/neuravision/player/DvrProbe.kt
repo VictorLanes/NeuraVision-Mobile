@@ -29,6 +29,13 @@ object DvrProbe {
         }
         val http = DahuaHttp(host, httpPort, user, pass)
         return try {
+            // a porta abre, mas quem responde é outro aparelho (ex.: página do roteador)
+            val probe = http.request("/cgi-bin/magicBox.cgi?action=getDeviceType")
+            if (probe.html) {
+                return Result(host, remote, rtspOk, true, false,
+                    message = "A porta $httpPort respondeu uma página da web, não o DVR (provavelmente o roteador). " +
+                        "Use a porta HTTP que o roteador redireciona para o DVR.")
+            }
             // modelo
             var model = ""
             for (q in listOf("magicBox.cgi?action=getDeviceType", "magicBox.cgi?action=getMachineName")) {

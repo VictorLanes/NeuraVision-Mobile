@@ -1,41 +1,35 @@
 package com.victorlanes.neuravision.ui
 
 import android.annotation.SuppressLint
-import android.app.DatePickerDialog
+import android.content.Intent
+import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
-import android.os.SystemClock
+import android.view.LayoutInflater
 import android.view.View
 import android.view.WindowManager
 import android.widget.GridLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
 import com.victorlanes.neuravision.R
 import com.victorlanes.neuravision.data.DeviceStore
 import com.victorlanes.neuravision.data.License
 import com.victorlanes.neuravision.databinding.ActivityLiveBinding
 import com.victorlanes.neuravision.model.Device
 import com.victorlanes.neuravision.player.CameraTile
-import com.victorlanes.neuravision.player.RecordingSearch
 import com.victorlanes.neuravision.player.Rtsp
 import com.victorlanes.neuravision.player.VlcEngine
 import org.videolan.libvlc.LibVLC
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
-import java.util.Locale
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.Executors
 
 /**
- * Tela de visualização (estilo app Intelbras):
- * - em cima, o mosaico das câmeras (ao vivo ou gravação);
- * - embaixo, a linha do tempo com as gravações:
- *     · mosaico → uma faixa por câmera visível, uma embaixo da outra;
- *     · toque numa câmera → ela fica selecionada e a linha do tempo mostra só as gravações dela.
- * - arraste a linha do tempo para trás → as câmeras passam a tocar a gravação daquele horário;
- *   botão "Ao vivo" (ou arrastar até agora) volta para o ao vivo.
+ * Visualização ao vivo:
+ * - em cima, o mosaico das câmeras (1 / 4 / 9 por tela, páginas, SD/HD, tela cheia);
+ * - embaixo, ações rápidas (foto, gravar, gravações, baixar MP4) e a lista de câmeras do equipamento.
+ * As gravações do DVR ficam na tela própria (RecordingsBrowserActivity).
  */
 @SuppressLint("SetTextI18n")
 class LiveActivity : BaseActivity() {
@@ -51,39 +45,13 @@ class LiveActivity : BaseActivity() {
 
     private var layout = 4          // 1, 4 ou 9 câmeras por tela
     private var page = 0
-    private var single: Int? = null // canal sozinho na área de vídeo (null = mosaico)
-    private var selected: Int? = null // canal selecionado (linha do tempo só dele)
+    private var single: Int? = null   // canal sozinho na área de vídeo (null = mosaico)
+    private var selected: Int? = null // canal selecionado (alvo das ações rápidas)
     private var hd = false
     private var fullscreen = false
 
     private val tiles = mutableListOf<CameraTile>()
     private lateinit var channels: List<Int>
-
-    // ---- reprodução: ao vivo x gravação
-    private var live = true
-    private var paused = false
-    private var anchorTime = 0L     // hora (da gravação) no último ponto de sincronia
-    private var anchorClock = 0L    // relógio do celular nesse ponto
-    private var running = false     // o vídeo já começou a tocar (o cursor anda)
-
-    // ---- lista de gravações (por canal e dia)
-    private var search: RecordingSearch? = null
-    private val pool = Executors.newSingleThreadExecutor()
-    private val cache = ConcurrentHashMap<String, List<RecordingSearch.Segment>>()
-    private val cacheAt = ConcurrentHashMap<String, Long>()
-    private val pending = ConcurrentHashMap.newKeySet<String>()
-    private var searchError: String? = null
-
-    private val zooms = listOf(5L to "5 min", 30L to "30 min", 60L to "1 hora", 360L to "6 horas", 1440L to "24 horas")
-    private var zoomIdx = 1
-
-    private val ui = Handler(Looper.getMainLooper())
-    private val ticker = object : Runnable {
-        override fun run() {
-            tick()
-            ui.postDelayed(this, 1000)
-        }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -97,31 +65,31 @@ class LiveActivity : BaseActivity() {
             finish(); return
         }
         device = d
-        channels = (0 until device.channels).map { device.startChannel + it }
+        channels = device.channelList()
         layout = if (device.channels <= 1) 1 else 4
 
         b.title.text = device.name
         b.back.setOnClickListener { handleBack() }
         b.btnLayout.setOnClickListener { cycleLayout() }
-        b.btnPrev.setOnClickListener { if (single == null && page > 0) { page--; selected = null; render() } }
-        b.btnNext.setOnClickListener { if (single == null && (page + 1) * layout < channels.size) { page++; selected = null; render() } }
-        b.btnHd.setOnClickListener { hd = !hd; updateHdLabel(); render() }
+        b.btnPrev.setOnClickListener { if (single == null && page > 0) { page--; render() } }
+        b.btnNext.setOnClickListener { if (single == null && (page + 1) * layout < channels.size) { page++; render() } }
+        b.btnHd.setOnClickListener { hd = !hd; b.btnHd.text = if (hd) "HD" else "SD"; render() }
         b.btnFull.setOnClickListener { setFullscreen(!fullscreen) }
-        b.btnPlay.setOnClickListener { togglePause() }
-        b.btnLive.setOnClickListener { goLive() }
-        b.btnDownload.setOnClickListener { onDownloadClicked() }
-        b.btnRecordings.setOnClickListener { openRecordings(single ?: selected ?: visibleChannels().firstOrNull() ?: device.startChannel) }
-        b.chipZoom.setOnClickListener { cycleZoom() }
-        b.chipDate.setOnClickListener { pickDate() }
 
-        b.timeline.setSpan(zooms[zoomIdx].first * 60_000L)
-        b.timeline.onScrubbing = { updateDateChip(it) }
-        b.timeline.onScrubEnd = { t -> onTimelineReleased(t) }
-        b.timeline.onSpanChanged = { span -> updateZoomChip(span); loadVisible() }
+        b.actSnap.setOnClickListener { withTarget("tirar a foto") { tileOf(it)?.takeSnapshot() } }
+        b.actRec.setOnClickListener {
+            withTarget("gravar") { ch ->
+                val t = tileOf(ch) ?: return@withTarget
+                t.toggleRecord()
+                b.actRec.postDelayed({ refreshPanel() }, 300)
+            }
+        }
+        b.actHistory.setOnClickListener { withTarget("ver as gravações", allowFirst = true) { openRecordings(it) } }
+        b.actDownload.setOnClickListener { withTarget("baixar") { downloadFor(it) } }
 
         b.videoBox.post { applyVideoSize() }
-        updateHdLabel()
-        updateLiveUi()
+        b.btnHd.text = "SD"
+        buildCamList()
 
         libVlc = VlcEngine.create(this)
         resolveThenRender()
@@ -135,6 +103,7 @@ class LiveActivity : BaseActivity() {
         Thread {
             val r = Rtsp.resolve(device)
             runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
                 if (r == null) {
                     b.status.text = "Nenhum endereço cadastrado."
                     return@runOnUiThread
@@ -142,7 +111,6 @@ class LiveActivity : BaseActivity() {
                 host = r.first; port = r.second; remote = r.third; resolved = true
                 b.addr.text = (if (remote) "Acesso externo · " else "Rede local · ") + host
                 b.status.visibility = View.GONE
-                search = RecordingSearch(host, device.httpPortFor(remote), device.user, device.pass)
                 render()
             }
         }.start()
@@ -171,13 +139,8 @@ class LiveActivity : BaseActivity() {
     private fun cycleLayout() {
         layout = when (layout) { 1 -> 4; 4 -> 9; else -> 1 }
         single = null
-        selected = null
-        page = 0
+        page = (channels.indexOf(selected ?: -1).takeIf { it >= 0 } ?: 0) / layout
         render()
-    }
-
-    private fun updateHdLabel() {
-        b.btnHd.text = if (hd) "HD" else "SD"
     }
 
     /** Canais que estão na área de vídeo agora. */
@@ -187,12 +150,10 @@ class LiveActivity : BaseActivity() {
     }
 
     private fun render() {
-        if (!resolved) return
-        if (!live) anchorTime = currentTime()   // continua a gravação de onde estava
+        if (!resolved) { refreshPanel(); return }
         stopTiles()
         b.grid.removeAllViews()
         tiles.clear()
-        running = false
 
         val engine = libVlc ?: return
         val one = single
@@ -203,67 +164,39 @@ class LiveActivity : BaseActivity() {
         for (ch in list) addTile(engine, ch, sub = if (one != null) !hd else true)
 
         val pages = (channels.size + layout - 1) / layout
-        b.pageLabel.text = if (one != null) "Câm. $one" else "${page + 1}/$pages"
+        b.pageLabel.text = if (one != null) "C$one" else "${page + 1}/$pages"
         b.btnPrev.alpha = if (one == null && page > 0) 1f else 0.3f
         b.btnNext.alpha = if (one == null && page + 1 < pages) 1f else 0.3f
         b.btnHd.alpha = if (one != null) 1f else 0.3f
-
+        if (selected != null && selected !in list) selected = null
         refreshSelection()
-        updateLiveUi()
     }
 
     private fun addTile(engine: LibVLC, channel: Int, sub: Boolean) {
         val tile = CameraTile(this)
-        val lp = GridLayout.LayoutParams().apply {
+        tile.layoutParams = GridLayout.LayoutParams().apply {
             width = 0; height = 0
             columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
             rowSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
             setMargins(1, 1, 1, 1)
         }
-        tile.layoutParams = lp
-        tile.onInfo = { msg -> Toast.makeText(this, msg, Toast.LENGTH_SHORT).show() }
+        tile.onInfo = { msg -> Toast.makeText(this, msg, Toast.LENGTH_SHORT).show(); refreshPanel() }
         tile.proEnabled = { License.isPro(this) }
         tile.onProRequired = { feat -> ProGate.allowed(this, feat) }
         tile.onExpand = { toggleSingle(channel) }
         tile.onMenu = { showTileMenu(channel) }
-        tile.onPlaying = { runOnUiThread { onVideoStarted() } }
         tile.setOnClickListener { onTileTapped(channel) }
         tile.setExpanded(single != null)
         b.grid.addView(tile)
         tiles.add(tile)
-        startTile(engine, tile, channel, sub)
+        tile.errorText = "Sem sinal"
+        tile.play(engine, Rtsp.url(host, port, device.user, device.pass, channel, sub, device.path),
+            channel, device.cameraName(channel), sub)
     }
 
-    private fun startTile(engine: LibVLC, tile: CameraTile, channel: Int, sub: Boolean) {
-        tile.onError = null
-        if (live) {
-            tile.errorText = "Sem sinal"
-            val url = Rtsp.url(host, port, device.user, device.pass, channel, sub, device.path)
-            tile.play(engine, url, channel, device.cameraName(channel), sub)
-        } else {
-            tile.errorText = "Sem gravação neste horário"
-            val start = Date(anchorTime)
-            val end = Date(anchorTime + 3 * 3_600_000L)
-            // no mosaico pede a gravação na qualidade leve (substream); se o DVR não tiver, usa a principal
-            val light = sub
-            val url = Rtsp.playbackUrl(host, port, device.user, device.pass, channel, start, end,
-                subtype = if (light) 1 else null)
-            var retried = false
-            tile.onError = {
-                if (light && !retried && tile.isAttachedToWindow && !live) {
-                    retried = true
-                    val again = Rtsp.playbackUrl(host, port, device.user, device.pass, channel,
-                        Date(currentTime()), end, subtype = null)
-                    tile.post { tile.play(engine, again, channel, device.cameraName(channel), sub = false) }
-                    true
-                } else false
-            }
-            tile.play(engine, url, channel, device.cameraName(channel), sub = light)
-        }
-        if (paused) tile.postDelayed({ tile.pause() }, 1500)
-    }
+    private fun tileOf(ch: Int): CameraTile? = tiles.firstOrNull { it.channel == ch }
 
-    /** Toque numa câmera: seleciona (linha do tempo só dela); tocar de novo volta para todas. */
+    /** Toque numa câmera: seleciona; tocar de novo tira a seleção. */
     private fun onTileTapped(channel: Int) {
         selected = if (selected == channel && single == null) null else channel
         refreshSelection()
@@ -272,20 +205,32 @@ class LiveActivity : BaseActivity() {
     private fun refreshSelection() {
         val sel = single ?: selected
         for (t in tiles) {
-            val on = sel != null && t.channel == sel && single == null
-            t.highlight(on)
+            t.highlight(sel != null && t.channel == sel && single == null)
             t.showControls(t.channel == sel)
         }
-        b.rowsLabel.text = if (sel != null) device.cameraName(sel) else
-            (if (visibleChannels().size > 1) "Todas as câmeras da tela" else visibleChannels().firstOrNull()?.let { device.cameraName(it) } ?: "")
-        updateRows()
-        loadVisible()
+        refreshPanel()
     }
 
     private fun toggleSingle(channel: Int) {
-        single = if (single == null) channel else null
-        selected = single ?: channel
+        if (single == null) {
+            single = channel
+            selected = channel
+        } else {
+            single = null
+            page = channels.indexOf(channel).coerceAtLeast(0) / layout
+        }
         render()
+    }
+
+    /** Leva uma câmera para a tela (muda de página se preciso) e seleciona. */
+    private fun focusCamera(channel: Int) {
+        if (single != null && single != channel) single = channel
+        val onScreen = channel in visibleChannels()
+        selected = channel
+        if (!onScreen) {
+            page = channels.indexOf(channel).coerceAtLeast(0) / layout
+            render()
+        } else refreshSelection()
     }
 
     private fun showTileMenu(channel: Int) {
@@ -296,42 +241,18 @@ class LiveActivity : BaseActivity() {
             "Meus downloads",
             if (emTela) "Voltar para o mosaico" else "Ver só esta câmera"
         )
-        androidx.appcompat.app.AlertDialog.Builder(this)
+        AlertDialog.Builder(this)
             .setTitle(device.cameraName(channel))
             .setItems(opcoes) { _, i ->
                 when (i) {
                     0 -> openRecordings(channel)
                     1 -> downloadFor(channel)
-                    2 -> startActivity(android.content.Intent(this, MainActivity::class.java)
+                    2 -> startActivity(Intent(this, MainActivity::class.java)
                         .putExtra(MainActivity.EXTRA_TAB, MainActivity.TAB_RECORDINGS)
-                        .addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
                     3 -> toggleSingle(channel)
                 }
             }
-            .show()
-    }
-
-    private fun openRecordings(channel: Int) {
-        val i = android.content.Intent(this, RecordingsBrowserActivity::class.java)
-            .putExtra("id", device.id).putExtra("channel", channel)
-        if (!live) i.putExtra("time", currentTime())
-        startActivity(i)
-    }
-
-    /** Baixar: na gravação começa no ponto que está passando; ao vivo, sugere os últimos 5 minutos. */
-    private fun downloadFor(channel: Int) {
-        val start = if (live) System.currentTimeMillis() - 5 * 60_000L else currentTime()
-        DownloadSheet.show(this, device, channel, start)
-    }
-
-    private fun onDownloadClicked() {
-        val sel = single ?: selected
-        if (sel != null) { downloadFor(sel); return }
-        val chans = visibleChannels()
-        if (chans.size == 1) { downloadFor(chans[0]); return }
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Baixar de qual câmera?")
-            .setItems(chans.map { device.cameraName(it) }.toTypedArray()) { _, i -> downloadFor(chans[i]) }
             .show()
     }
 
@@ -339,236 +260,115 @@ class LiveActivity : BaseActivity() {
         for (t in tiles) t.stop()
     }
 
-    // ================================================================== ao vivo x gravação
+    // ================================================================== painel de baixo
 
-    private fun currentTime(): Long =
-        if (live) System.currentTimeMillis()
-        else if (running && !paused) anchorTime + (SystemClock.elapsedRealtime() - anchorClock)
-        else anchorTime
-
-    private fun onVideoStarted() {
-        if (live) return
-        if (!running) {
-            anchorClock = SystemClock.elapsedRealtime()
-            running = true
-        }
-    }
-
-    private fun onTimelineReleased(t: Long) {
-        val now = System.currentTimeMillis()
-        if (t >= now - 15_000) { goLive(); return }
-        if (!ProGate.allowed(this, "Ver gravações pela linha do tempo")) {
-            b.timeline.showTime(currentTime())
-            return
-        }
-        startPlayback(t)
-    }
-
-    private fun startPlayback(t: Long) {
-        live = false
-        paused = false
-        anchorTime = t
-        running = false
-        updateLiveUi()
-        render()
-        b.timeline.showTime(t)
-    }
-
-    private fun goLive() {
-        if (live && !paused) { b.timeline.showTime(System.currentTimeMillis()); return }
-        live = true
-        paused = false
-        running = false
-        updateLiveUi()
-        render()
-        b.timeline.showTime(System.currentTimeMillis())
-    }
-
-    private fun togglePause() {
-        if (!paused) {
-            anchorTime = currentTime()
-            paused = true
-            for (t in tiles) t.pause()
-        } else {
-            paused = false
-            anchorClock = SystemClock.elapsedRealtime()
-            for (t in tiles) t.resume()
-        }
-        updateLiveUi()
-    }
-
-    private fun updateLiveUi() {
-        b.btnPlay.setImageResource(if (paused) R.drawable.ic_play else R.drawable.ic_pause)
-        b.btnPlay.contentDescription = if (paused) "Continuar" else "Pausar"
-        if (live) {
-            b.btnLive.setBackgroundResource(R.drawable.live_on)
-            b.btnLive.setTextColor(0xFF2FBF71.toInt())
-            b.btnLive.text = "● Ao vivo"
-            b.modeBadge.visibility = View.GONE
-        } else {
-            b.btnLive.setBackgroundResource(R.drawable.live_off)
-            b.btnLive.setTextColor(0xFFE6EDF4.toInt())
-            b.btnLive.text = "Ir para ao vivo"
-            b.modeBadge.visibility = View.VISIBLE
-        }
-    }
-
-    /** Roda a cada segundo: anda o cursor e recarrega a lista de hoje de tempos em tempos. */
-    private fun tick() {
-        val t = currentTime()
-        if (!b.timeline.userTouching) {
-            b.timeline.showTime(t)
-            updateDateChip(t)
-        }
-        if (!live) {
-            val fmt = SimpleDateFormat("dd/MM HH:mm:ss", Locale.getDefault())
-            b.modeBadge.text = "GRAVAÇÃO · ${fmt.format(Date(t))}"
-        }
-        b.timeline.invalidate()
-        loadVisible()
-    }
-
-    // ================================================================== linha do tempo
-
-    private fun cycleZoom() {
-        zoomIdx = (zoomIdx + 1) % zooms.size
-        b.timeline.setSpan(zooms[zoomIdx].first * 60_000L)
-        b.chipZoom.text = zooms[zoomIdx].second
-        loadVisible()
-    }
-
-    private fun updateZoomChip(span: Long) {
-        val mins = span / 60_000.0
-        val i = zooms.indices.minByOrNull { kotlin.math.abs(zooms[it].first - mins) } ?: zoomIdx
-        zoomIdx = i
-        b.chipZoom.text = if (mins < 60) "${mins.toInt()} min" else
-            String.format(Locale.getDefault(), "%.1f h", mins / 60).replace(",0", "").replace(".0", "")
-    }
-
-    private fun updateDateChip(t: Long) {
-        val today = dayStart(System.currentTimeMillis())
-        val day = dayStart(t)
-        b.chipDate.text = when (day) {
-            today -> "Hoje"
-            today - 86_400_000L -> "Ontem"
-            else -> SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date(t))
-        }
-    }
-
-    private fun pickDate() {
-        val cal = Calendar.getInstance().apply { timeInMillis = currentTime() }
-        val dlg = DatePickerDialog(this, { _, y, m, d ->
-            val c = Calendar.getInstance().apply {
-                timeInMillis = currentTime()
-                set(Calendar.YEAR, y); set(Calendar.MONTH, m); set(Calendar.DAY_OF_MONTH, d)
-            }
-            val t = minOf(c.timeInMillis, System.currentTimeMillis())
-            updateDateChip(t)
-            onTimelineReleased(t)
-        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH))
-        dlg.datePicker.maxDate = System.currentTimeMillis()
-        dlg.show()
-    }
-
-    /** Canais que aparecem na linha do tempo: a câmera selecionada, ou todas as da tela. */
-    private fun timelineChannels(): List<Int> {
+    /**
+     * Executa uma ação rápida na câmera selecionada. Sem seleção: se só há uma na tela, usa ela;
+     * senão pergunta qual (ou usa a primeira, quando [allowFirst]).
+     */
+    private fun withTarget(what: String, allowFirst: Boolean = false, action: (Int) -> Unit) {
         val sel = single ?: selected
-        return if (sel != null) listOf(sel) else visibleChannels()
-    }
-
-    private fun dayStart(t: Long): Long = Calendar.getInstance().apply {
-        timeInMillis = t
-        set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-    }.timeInMillis
-
-    private fun daysInView(): List<Long> {
-        val (from, to) = b.timeline.visibleRange()
-        val out = mutableListOf<Long>()
-        var d = dayStart(from)
-        val last = dayStart(minOf(to, System.currentTimeMillis()))
-        while (d <= last && out.size < 3) { out.add(d); d = dayStart(d + 26 * 3_600_000L) }
-        return out
-    }
-
-    private fun key(ch: Int, day: Long) = "$ch|$day"
-
-    private fun updateRows() {
-        val days = daysInView()
-        b.timeline.rows = timelineChannels().map { ch ->
-            val segs = days.flatMap { cache[key(ch, it)] ?: emptyList() }
-            val loading = days.any { pending.contains(key(ch, it)) }
-            TimelineView.Row("C$ch", segs, loading)
-        }
-        val rows = b.timeline.rows
-        val allLoaded = rows.isNotEmpty() && rows.none { it.loading } &&
-            timelineChannels().all { ch -> days.all { cacheAt.containsKey(key(ch, it)) } }
-        val msg = searchError ?: if (allLoaded && rows.all { it.segments.isEmpty() })
-            "O DVR não informou gravações neste dia para estas câmeras." else null
-        if (msg != null) {
-            b.tlInfo.text = msg
-            b.tlInfo.visibility = View.VISIBLE
-        } else b.tlInfo.visibility = View.GONE
-    }
-
-    /** Busca no DVR (em segundo plano) as gravações dos dias/câmeras que estão na tela. */
-    private fun loadVisible() {
-        val s = search ?: return
-        val today = dayStart(System.currentTimeMillis())
-        val now = System.currentTimeMillis()
-        for (ch in timelineChannels()) for (day in daysInView()) {
-            val k = key(ch, day)
-            val at = cacheAt[k]
-            val stale = at == null || (day == today && now - at > 120_000)
-            if (!stale || pending.contains(k)) continue
-            pending.add(k)
-            pool.execute {
-                try {
-                    val segs = s.find(ch, day, minOf(day + 86_400_000L - 1000, System.currentTimeMillis()))
-                    cache[k] = segs
-                    searchError = null
-                } catch (e: com.victorlanes.neuravision.player.DahuaHttp.AuthException) {
-                    searchError = "O DVR recusou usuário/senha ao buscar as gravações."
-                } catch (e: Exception) {
-                    val why = when (e) {
-                        is java.net.SocketTimeoutException, is java.net.ConnectException ->
-                            "a porta HTTP ${device.httpPortFor(remote)} não respondeu" +
-                                (if (remote) " (redirecione essa porta no roteador)" else "")
-                        else -> e.message ?: e.javaClass.simpleName
-                    }
-                    searchError = "Não consegui ler a lista de gravações: $why. " +
-                        "Arrastar a linha do tempo ainda toca a gravação."
-                } finally {
-                    cacheAt[k] = System.currentTimeMillis()
-                    pending.remove(k)
-                    runOnUiThread { if (!isDestroyed) updateRows() }
-                }
+        if (sel != null) { action(sel); return }
+        val chans = visibleChannels()
+        if (chans.size == 1) { action(chans[0]); return }
+        if (allowFirst && chans.isEmpty()) { action(device.startChannel); return }
+        AlertDialog.Builder(this)
+            .setTitle("Qual câmera para $what?")
+            .setItems(chans.map { device.cameraName(it) }.toTypedArray()) { _, i ->
+                selected = chans[i]
+                refreshSelection()
+                action(chans[i])
             }
+            .show()
+    }
+
+    private fun buildCamList() {
+        val box = b.camList
+        box.removeAllViews()
+        for (ch in channels) {
+            val v = LayoutInflater.from(this).inflate(R.layout.item_live_cam, box, false)
+            v.tag = ch
+            v.findViewById<TextView>(R.id.num).text = "C$ch"
+            v.findViewById<TextView>(R.id.name).text = device.cameraName(ch)
+            v.setOnClickListener { focusCamera(ch) }
+            v.findViewById<View>(R.id.rec).setOnClickListener { openRecordings(ch) }
+            v.findViewById<View>(R.id.solo).setOnClickListener {
+                if (single == ch) toggleSingle(ch) else { single = ch; selected = ch; render() }
+            }
+            box.addView(v)
         }
-        updateRows()
+        b.camsTitle.text = "CÂMERAS · ${channels.size}"
+    }
+
+    private fun refreshPanel() {
+        val sel = single ?: selected
+        val visible = visibleChannels()
+        b.targetLabel.text = if (sel != null) device.cameraName(sel) else "toque numa câmera"
+
+        // gravar / parar
+        val rec = sel?.let { tileOf(it)?.isRecording() } == true
+        b.actRecText.text = if (rec) "Parar" else "Gravar"
+        b.actRecIcon.imageTintList = ColorStateList.valueOf(
+            ContextCompat.getColor(this, if (rec) R.color.danger else R.color.accent))
+
+        val accent = ContextCompat.getColor(this, R.color.accent)
+        val muted = ContextCompat.getColor(this, R.color.muted)
+        for (i in 0 until b.camList.childCount) {
+            val v = b.camList.getChildAt(i)
+            val ch = v.tag as? Int ?: continue
+            val isSel = ch == sel
+            val onScreen = resolved && ch in visible
+            val recording = tileOf(ch)?.isRecording() == true
+            v.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this,
+                if (isSel) R.color.card2 else R.color.card))
+            v.findViewById<TextView>(R.id.name).setTextColor(
+                if (isSel) accent else ContextCompat.getColor(this, R.color.text))
+            v.findViewById<TextView>(R.id.state).text = when {
+                recording -> "● Gravando no celular"
+                isSel && single == ch -> "Em tela cheia"
+                isSel -> "Selecionada"
+                onScreen -> "Na tela agora"
+                else -> "Toque para ver"
+            }
+            v.findViewById<TextView>(R.id.state).setTextColor(when {
+                recording -> ContextCompat.getColor(this, R.color.danger)
+                onScreen || isSel -> ContextCompat.getColor(this, R.color.ok)
+                else -> muted
+            })
+            (v.findViewById<View>(R.id.solo) as ImageView).setImageResource(
+                if (single == ch) R.drawable.ic_collapse else R.drawable.ic_expand)
+        }
+    }
+
+    private fun openRecordings(channel: Int) {
+        startActivity(Intent(this, RecordingsBrowserActivity::class.java)
+            .putExtra("id", device.id).putExtra("channel", channel))
+    }
+
+    /** Ao vivo: sugere baixar os últimos 5 minutos. */
+    private fun downloadFor(channel: Int) {
+        DownloadSheet.show(this, device, channel, System.currentTimeMillis() - 5 * 60_000L)
     }
 
     // ================================================================== ciclo de vida
 
-    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+    override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         // celular deitado = só as câmeras, ocupando a tela toda
-        fullscreen = newConfig.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        fullscreen = newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE
         b.videoBox.post { applyVideoSize() }
     }
 
     override fun onStop() {
         super.onStop()
-        ui.removeCallbacks(ticker)
-        if (!live) anchorTime = currentTime()
         stopTiles()
         tiles.clear()
         b.grid.removeAllViews()
+        refreshPanel()
     }
 
     override fun onStart() {
         super.onStart()
-        ui.removeCallbacks(ticker)
-        ui.post(ticker)
         if (resolved && tiles.isEmpty()) render()
     }
 
@@ -580,15 +380,13 @@ class LiveActivity : BaseActivity() {
     private fun handleBack() {
         when {
             fullscreen -> setFullscreen(false)
-            single != null -> { single = null; render() }
+            single != null -> toggleSingle(single!!)
             else -> finish()
         }
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        ui.removeCallbacks(ticker)
-        pool.shutdownNow()
         stopTiles()
         libVlc?.release()
         libVlc = null

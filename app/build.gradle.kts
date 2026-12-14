@@ -11,8 +11,8 @@ android {
         applicationId = "com.victorlanes.neuravision"
         minSdk = 24
         targetSdk = 34
-        versionCode = 6
-        versionName = "1.5"
+        versionCode = 7
+        versionName = "2.0"
     }
 
     buildTypes {
@@ -44,6 +44,8 @@ dependencies {
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
     implementation("androidx.recyclerview:recyclerview:1.3.2")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.4")
+    implementation("androidx.lifecycle:lifecycle-process:2.8.4")
+    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
     implementation("com.google.code.gson:gson:2.11.0")
     implementation("androidx.biometric:biometric:1.1.0")
     // motor de vídeo (toca RTSP de DVR/NVR Intelbras, H.264/H.265, com usuário e senha)

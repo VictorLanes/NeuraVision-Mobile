@@ -14,7 +14,20 @@ na rede local **e pela internet**, quando a cliente não estiver no estabelecime
 
 ---
 
-## 1. Gerar o APK (GitHub Actions)
+## Novidades da versão 2.0
+
+- **Visual novo** com três abas: **Equipamentos**, **Downloads** e **Ajustes**.
+- **Cadastro em etapas** com **Testar e detectar câmeras**: o app testa as portas, confere usuário/senha e lê do DVR
+  o modelo, quantas câmeras existem e o **nome de cada uma** (dá para renomear tocando na câmera).
+- Cartão de cada equipamento mostra se está **online na rede local**, **online pelo DDNS** ou **sem resposta**.
+- **Gravações**: escolha a câmera e o dia, veja os trechos gravados (lista + linha do tempo, filtro "só movimento"),
+  assista com barra de busca e **baixe qualquer trecho em MP4**.
+- **Downloads em MP4** em segundo plano, com fila e notificação de progresso. O DVR envia a gravação em tempo real
+  (10 min de vídeo levam ~10 min). Os vídeos ficam na aba Downloads e na galeria (álbum NeuraVision).
+- **Digital/PIN** continua protegendo o app — agora em todas as telas: ao voltar depois de um tempo fora, pede a
+  digital e volta para a mesma tela.
+
+1. Gerar o APK (GitHub Actions)
 
 1. Crie um repositório no seu GitHub (ex.: `VictorLanes/neuravision-mobile`).
 2. Suba estes arquivos (pode arrastar a pasta no site do GitHub, ou `git push`).

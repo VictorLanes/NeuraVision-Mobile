@@ -123,7 +123,7 @@ class RecordingsBrowserActivity : BaseActivity() {
             DownloadSheet.show(this, device, channel, currentTime(), maxEnd = seg.end)
         }
         b.playerBox.setOnClickListener {
-            if (player == null) return@setOnClickListener
+            if (player == null) { if (current != null) playAt(anchorTime); return@setOnClickListener }
             if (b.controls.visibility == View.VISIBLE) b.controls.visibility = View.GONE else showControls()
         }
         b.seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -164,7 +164,11 @@ class RecordingsBrowserActivity : BaseActivity() {
     override fun onStop() {
         super.onStop()
         ui.removeCallbacks(ticker)
-        if (player != null) { anchorTime = currentTime(); stopPlayer(); paused = true; updatePlayIcon() }
+        if (player != null) {
+            anchorTime = currentTime(); stopPlayer(); paused = true; updatePlayIcon()
+            b.placeholder.visibility = View.VISIBLE
+            b.playerMsg.text = "Pausado. Toque para continuar."
+        }
     }
 
     override fun onDestroy() {

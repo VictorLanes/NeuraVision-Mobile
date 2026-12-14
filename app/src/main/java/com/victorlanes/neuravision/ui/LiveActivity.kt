@@ -11,7 +11,6 @@ import android.view.WindowManager
 import android.widget.GridLayout
 import android.widget.LinearLayout
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
 import com.victorlanes.neuravision.R
 import com.victorlanes.neuravision.data.DeviceStore
 import com.victorlanes.neuravision.data.License
@@ -39,7 +38,7 @@ import java.util.concurrent.Executors
  *   botão "Ao vivo" (ou arrastar até agora) volta para o ao vivo.
  */
 @SuppressLint("SetTextI18n")
-class LiveActivity : AppCompatActivity() {
+class LiveActivity : BaseActivity() {
 
     private lateinit var b: ActivityLiveBinding
     private lateinit var device: Device
@@ -110,6 +109,8 @@ class LiveActivity : AppCompatActivity() {
         b.btnFull.setOnClickListener { setFullscreen(!fullscreen) }
         b.btnPlay.setOnClickListener { togglePause() }
         b.btnLive.setOnClickListener { goLive() }
+        b.btnDownload.setOnClickListener { onDownloadClicked() }
+        b.btnRecordings.setOnClickListener { openRecordings(single ?: selected ?: visibleChannels().firstOrNull() ?: device.startChannel) }
         b.chipZoom.setOnClickListener { cycleZoom() }
         b.chipDate.setOnClickListener { pickDate() }
 
@@ -238,7 +239,7 @@ class LiveActivity : AppCompatActivity() {
         if (live) {
             tile.errorText = "Sem sinal"
             val url = Rtsp.url(host, port, device.user, device.pass, channel, sub, device.path)
-            tile.play(engine, url, channel, "Câmera $channel", sub)
+            tile.play(engine, url, channel, device.cameraName(channel), sub)
         } else {
             tile.errorText = "Sem gravação neste horário"
             val start = Date(anchorTime)
@@ -253,11 +254,11 @@ class LiveActivity : AppCompatActivity() {
                     retried = true
                     val again = Rtsp.playbackUrl(host, port, device.user, device.pass, channel,
                         Date(currentTime()), end, subtype = null)
-                    tile.post { tile.play(engine, again, channel, "Câmera $channel", sub = false) }
+                    tile.post { tile.play(engine, again, channel, device.cameraName(channel), sub = false) }
                     true
                 } else false
             }
-            tile.play(engine, url, channel, "Câmera $channel", sub = light)
+            tile.play(engine, url, channel, device.cameraName(channel), sub = light)
         }
         if (paused) tile.postDelayed({ tile.pause() }, 1500)
     }
@@ -275,8 +276,8 @@ class LiveActivity : AppCompatActivity() {
             t.highlight(on)
             t.showControls(t.channel == sel)
         }
-        b.rowsLabel.text = if (sel != null) "Câmera $sel" else
-            (if (visibleChannels().size > 1) "Todas as câmeras da tela" else "Câmera ${visibleChannels().firstOrNull() ?: ""}")
+        b.rowsLabel.text = if (sel != null) device.cameraName(sel) else
+            (if (visibleChannels().size > 1) "Todas as câmeras da tela" else visibleChannels().firstOrNull()?.let { device.cameraName(it) } ?: "")
         updateRows()
         loadVisible()
     }
@@ -290,22 +291,47 @@ class LiveActivity : AppCompatActivity() {
     private fun showTileMenu(channel: Int) {
         val emTela = single != null
         val opcoes = arrayOf(
-            "Buscar e baixar gravação",
-            "Minhas fotos e gravações",
+            "Ver gravações desta câmera",
+            "Baixar trecho em MP4",
+            "Meus downloads",
             if (emTela) "Voltar para o mosaico" else "Ver só esta câmera"
         )
         androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Câmera $channel")
+            .setTitle(device.cameraName(channel))
             .setItems(opcoes) { _, i ->
                 when (i) {
-                    0 -> if (ProGate.allowed(this, "Buscar e baixar gravação do DVR")) startActivity(
-                        android.content.Intent(this, PlaybackActivity::class.java)
-                            .putExtra("id", device.id).putExtra("channel", channel)
-                    )
-                    1 -> startActivity(android.content.Intent(this, RecordingsActivity::class.java))
-                    2 -> toggleSingle(channel)
+                    0 -> openRecordings(channel)
+                    1 -> downloadFor(channel)
+                    2 -> startActivity(android.content.Intent(this, MainActivity::class.java)
+                        .putExtra(MainActivity.EXTRA_TAB, MainActivity.TAB_RECORDINGS)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                    3 -> toggleSingle(channel)
                 }
             }
+            .show()
+    }
+
+    private fun openRecordings(channel: Int) {
+        val i = android.content.Intent(this, RecordingsBrowserActivity::class.java)
+            .putExtra("id", device.id).putExtra("channel", channel)
+        if (!live) i.putExtra("time", currentTime())
+        startActivity(i)
+    }
+
+    /** Baixar: na gravação começa no ponto que está passando; ao vivo, sugere os últimos 5 minutos. */
+    private fun downloadFor(channel: Int) {
+        val start = if (live) System.currentTimeMillis() - 5 * 60_000L else currentTime()
+        DownloadSheet.show(this, device, channel, start)
+    }
+
+    private fun onDownloadClicked() {
+        val sel = single ?: selected
+        if (sel != null) { downloadFor(sel); return }
+        val chans = visibleChannels()
+        if (chans.size == 1) { downloadFor(chans[0]); return }
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Baixar de qual câmera?")
+            .setItems(chans.map { device.cameraName(it) }.toTypedArray()) { _, i -> downloadFor(chans[i]) }
             .show()
     }
 
@@ -500,7 +526,7 @@ class LiveActivity : AppCompatActivity() {
                     val segs = s.find(ch, day, minOf(day + 86_400_000L - 1000, System.currentTimeMillis()))
                     cache[k] = segs
                     searchError = null
-                } catch (e: RecordingSearch.AuthException) {
+                } catch (e: com.victorlanes.neuravision.player.DahuaHttp.AuthException) {
                     searchError = "O DVR recusou usuário/senha ao buscar as gravações."
                 } catch (e: Exception) {
                     val why = when (e) {

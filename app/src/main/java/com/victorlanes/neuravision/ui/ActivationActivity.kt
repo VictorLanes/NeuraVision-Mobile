@@ -14,7 +14,7 @@ import com.victorlanes.neuravision.databinding.ActivityActivationBinding
 import java.net.URLEncoder
 
 /** Tela de ativação: mostra o ID do aparelho e recebe o código enviado pelo administrador. */
-class ActivationActivity : AppCompatActivity() {
+class ActivationActivity : BaseActivity() {
 
     private lateinit var b: ActivityActivationBinding
     private lateinit var deviceId: String

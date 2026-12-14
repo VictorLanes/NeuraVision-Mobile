@@ -6,9 +6,10 @@ import java.util.UUID
  * Um equipamento (DVR/NVR/câmera) que o app vai ver.
  *
  * - [hostLocal]  IP na rede do estabelecimento (ex.: 192.168.1.108) — usado quando o celular está no Wi-Fi do local.
- * - [hostRemote] endereço de fora: DDNS (ex.: loja.ddns-intelbras.com.br) ou IP público — usado quando ela está longe.
+ * - [hostRemote] endereço de fora: DDNS (ex.: loja.ddns-intelbras.com.br) ou IP público — usado quando está longe.
  * - [port]       porta RTSP (padrão 554; se o roteador redireciona outra porta externa, use [portRemote]).
  * - [path]       modelo do caminho RTSP. Vazio = padrão Intelbras/Dahua. Use {ch} e {st} para canal e substream.
+ * - [channelNames] nomes das câmeras lidos do DVR (posição 0 = canal [startChannel]).
  */
 data class Device(
     var id: String = UUID.randomUUID().toString(),
@@ -22,8 +23,10 @@ data class Device(
     var channels: Int = 4,
     var path: String = "",            // vazio = /cam/realmonitor?channel={ch}&subtype={st}
     var startChannel: Int = 1,
-    var httpPort: Int = 80,           // porta web do DVR (lista de gravações para a linha do tempo)
-    var httpPortRemote: Int = 0       // 0 = mesma porta HTTP local
+    var httpPort: Int = 80,           // porta web do DVR (lista de gravações / detecção automática)
+    var httpPortRemote: Int = 0,      // 0 = mesma porta HTTP local
+    var model: String = "",           // modelo detectado (ex.: MHDX 1104)
+    var channelNames: List<String>? = null
 ) {
     fun portFor(remote: Boolean): Int = if (remote && portRemote > 0) portRemote else port
 
@@ -34,4 +37,13 @@ data class Device(
 
     fun hasRemote(): Boolean = hostRemote.isNotBlank()
     fun hasLocal(): Boolean = hostLocal.isNotBlank()
+
+    /** Lista dos canais (números usados nas URLs). */
+    fun channelList(): List<Int> = (0 until channels).map { startChannel + it }
+
+    /** Nome da câmera (do DVR) ou "Câmera N". */
+    fun cameraName(channel: Int): String {
+        val n = channelNames?.getOrNull(channel - startChannel)?.trim()
+        return if (n.isNullOrEmpty()) "Câmera $channel" else n
+    }
 }

@@ -6,8 +6,53 @@
         <item name="colorSecondary">@color/accent</item>
         <item name="android:colorBackground">@color/bg</item>
         <item name="colorSurface">@color/card</item>
-        <item name="android:statusBarColor">@color/accent_dark</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/card</item>
         <item name="android:windowBackground">@color/bg</item>
+        <item name="colorSurfaceContainer">@color/card</item>
+        <item name="colorOutline">@color/line</item>
+        <item name="materialCardViewStyle">@style/NvCard</item>
+    </style>
+
+    <style name="NvCard" parent="Widget.Material3.CardView.Filled">
+        <item name="cardBackgroundColor">@color/card</item>
+        <item name="cardCornerRadius">18dp</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeColor">@color/line</item>
+        <item name="strokeWidth">1dp</item>
+    </style>
+
+    <style name="BtnPrimary" parent="Widget.Material3.Button">
+        <item name="android:layout_height">48dp</item>
+        <item name="backgroundTint">@color/accent</item>
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="iconTint">#FFFFFF</item>
+        <item name="cornerRadius">14dp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="BtnOutline" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:layout_height">48dp</item>
+        <item name="android:textColor">@color/text</item>
+        <item name="iconTint">@color/accent</item>
+        <item name="strokeColor">@color/line</item>
+        <item name="cornerRadius">14dp</item>
+    </style>
+
+    <style name="TitleBig">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/text</item>
+        <item name="android:textSize">24sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="IconBtn">
+        <item name="android:layout_width">44dp</item>
+        <item name="android:layout_height">44dp</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:padding">10dp</item>
+        <item name="android:scaleType">fitCenter</item>
     </style>
 
     <style name="Theme.NeuraVision.Splash" parent="Theme.NeuraVision">
@@ -72,5 +117,16 @@
         <item name="android:layout_marginTop">4dp</item>
         <item name="android:textColor">@color/muted</item>
         <item name="android:textSize">12sp</item>
+    </style>
+    <style name="NavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/accent_soft</item>
+    </style>
+    <style name="StepTitle">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/text</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:layout_marginBottom">2dp</item>
     </style>
 </resources>

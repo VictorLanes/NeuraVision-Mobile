@@ -6,15 +6,37 @@
     android:background="@color/bg"
     android:orientation="vertical">
 
-    <com.google.android.material.appbar.MaterialToolbar
-        android:id="@+id/toolbar"
+    <!-- topo -->
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        android:background="@color/accent"
-        app:navigationIcon="@drawable/ic_back"
-        app:titleTextColor="#FFFFFF" />
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="6dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="6dp">
+
+        <ImageView
+            android:id="@+id/back"
+            style="@style/IconBtn"
+            android:contentDescription="Voltar"
+            android:src="@drawable/ic_back"
+            app:tint="@color/text" />
+
+        <TextView
+            android:id="@+id/title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="4dp"
+            android:text="Novo equipamento"
+            android:textColor="@color/text"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
     <ScrollView
+        android:id="@+id/scroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
@@ -24,92 +46,206 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:paddingHorizontal="16dp"
+            android:paddingBottom="24dp">
 
-            <com.google.android.material.textfield.TextInputLayout style="@style/Field" android:hint="Nome (ex.: Loja da Ana)">
-                <com.google.android.material.textfield.TextInputEditText android:id="@+id/name" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textCapWords" />
-            </com.google.android.material.textfield.TextInputLayout>
-
-            <TextView style="@style/Section" android:text="Endereço" />
-
-            <com.google.android.material.textfield.TextInputLayout style="@style/Field" android:hint="IP na rede do local (ex.: 192.168.1.108)">
-                <com.google.android.material.textfield.TextInputEditText android:id="@+id/hostLocal" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textUri" />
-            </com.google.android.material.textfield.TextInputLayout>
-
-            <com.google.android.material.textfield.TextInputLayout style="@style/Field" android:hint="Acesso de fora – DDNS ou IP público">
-                <com.google.android.material.textfield.TextInputEditText android:id="@+id/hostRemote" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textUri" />
-            </com.google.android.material.textfield.TextInputLayout>
-
-            <TextView style="@style/Hint" android:text="Preencha pelo menos um. Com os dois, o app usa o local no Wi-Fi do estabelecimento e o DDNS quando ela estiver fora." />
-
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-                <com.google.android.material.textfield.TextInputLayout style="@style/FieldHalf" android:hint="Porta RTSP">
-                    <com.google.android.material.textfield.TextInputEditText android:id="@+id/port" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:text="554" />
-                </com.google.android.material.textfield.TextInputLayout>
-                <Space android:layout_width="12dp" android:layout_height="1dp" />
-                <com.google.android.material.textfield.TextInputLayout style="@style/FieldHalf" android:hint="Porta externa (se diferente)">
-                    <com.google.android.material.textfield.TextInputEditText android:id="@+id/portRemote" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" />
-                </com.google.android.material.textfield.TextInputLayout>
-            </LinearLayout>
-
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-                <com.google.android.material.textfield.TextInputLayout style="@style/FieldHalf" android:hint="Porta HTTP (web)">
-                    <com.google.android.material.textfield.TextInputEditText android:id="@+id/httpPort" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:text="80" />
-                </com.google.android.material.textfield.TextInputLayout>
-                <Space android:layout_width="12dp" android:layout_height="1dp" />
-                <com.google.android.material.textfield.TextInputLayout style="@style/FieldHalf" android:hint="HTTP externa (se diferente)">
-                    <com.google.android.material.textfield.TextInputEditText android:id="@+id/httpPortRemote" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" />
-                </com.google.android.material.textfield.TextInputLayout>
-            </LinearLayout>
-
-            <TextView style="@style/Hint" android:text="A porta HTTP é usada para mostrar na linha do tempo onde há gravação. Para funcionar de fora, redirecione também essa porta no roteador." />
-
-            <TextView style="@style/Section" android:text="Acesso e câmeras" />
-
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-                <com.google.android.material.textfield.TextInputLayout style="@style/FieldHalf" android:hint="Usuário">
-                    <com.google.android.material.textfield.TextInputEditText android:id="@+id/user" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="text" android:text="admin" />
-                </com.google.android.material.textfield.TextInputLayout>
-                <Space android:layout_width="12dp" android:layout_height="1dp" />
-                <com.google.android.material.textfield.TextInputLayout style="@style/FieldHalf" android:hint="Senha" app:endIconMode="password_toggle">
-                    <com.google.android.material.textfield.TextInputEditText android:id="@+id/pass" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textPassword" />
-                </com.google.android.material.textfield.TextInputLayout>
-            </LinearLayout>
-
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-                <com.google.android.material.textfield.TextInputLayout style="@style/FieldHalf" android:hint="Nº de câmeras">
-                    <com.google.android.material.textfield.TextInputEditText android:id="@+id/channels" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:text="4" />
-                </com.google.android.material.textfield.TextInputLayout>
-                <Space android:layout_width="12dp" android:layout_height="1dp" />
-                <com.google.android.material.textfield.TextInputLayout style="@style/FieldHalf" android:hint="Canal inicial">
-                    <com.google.android.material.textfield.TextInputEditText android:id="@+id/startChannel" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:text="1" />
-                </com.google.android.material.textfield.TextInputLayout>
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/advancedToggle"
+            <!-- 1. identificação -->
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:padding="10dp"
-                android:text="Opções avançadas ▼"
-                android:textColor="@color/accent"
-                android:textStyle="bold" />
+                android:layout_marginTop="8dp">
 
-            <LinearLayout android:id="@+id/advanced" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
-                <com.google.android.material.textfield.TextInputLayout style="@style/Field" android:hint="Caminho RTSP (vazio = padrão Intelbras)">
-                    <com.google.android.material.textfield.TextInputEditText android:id="@+id/path" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textUri" />
-                </com.google.android.material.textfield.TextInputLayout>
-                <TextView style="@style/Hint" android:text="Use {ch} para o canal e {st} para a qualidade (0=principal, 1=secundário). Ex.: /cam/realmonitor?channel={ch}&amp;subtype={st}" />
-            </LinearLayout>
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/save"
+                    <TextView style="@style/StepTitle" android:text="1  ·  Identificação" />
+
+                    <com.google.android.material.textfield.TextInputLayout style="@style/Field" android:hint="Nome (ex.: Loja da Ana)" app:startIconDrawable="@drawable/ic_videocam">
+                        <com.google.android.material.textfield.TextInputEditText android:id="@+id/name" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textCapWords" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- 2. endereço -->
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:backgroundTint="@color/accent"
-                android:text="Salvar"
-                android:textColor="#FFFFFF" />
+                android:layout_marginTop="12dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView style="@style/StepTitle" android:text="2  ·  Onde está o equipamento" />
+
+                    <com.google.android.material.textfield.TextInputLayout style="@style/Field" android:hint="IP na rede do local (ex.: 192.168.1.108)">
+                        <com.google.android.material.textfield.TextInputEditText android:id="@+id/hostLocal" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textUri" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <com.google.android.material.textfield.TextInputLayout style="@style/Field" android:hint="Acesso de fora · DDNS ou IP público">
+                        <com.google.android.material.textfield.TextInputEditText android:id="@+id/hostRemote" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textUri" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <TextView style="@style/Hint" android:text="Preencha pelo menos um. Com os dois, o app usa o IP local quando estiver no Wi-Fi do local e o DDNS quando estiver fora." />
+
+                    <TextView
+                        android:id="@+id/portsToggle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:paddingVertical="10dp"
+                        android:text="Portas (554 / 80) ▼"
+                        android:textColor="@color/accent"
+                        android:textStyle="bold" />
+
+                    <LinearLayout android:id="@+id/ports" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                            <com.google.android.material.textfield.TextInputLayout style="@style/FieldHalf" android:hint="Porta RTSP (vídeo)">
+                                <com.google.android.material.textfield.TextInputEditText android:id="@+id/port" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:text="554" />
+                            </com.google.android.material.textfield.TextInputLayout>
+                            <Space android:layout_width="12dp" android:layout_height="1dp" />
+                            <com.google.android.material.textfield.TextInputLayout style="@style/FieldHalf" android:hint="RTSP externa">
+                                <com.google.android.material.textfield.TextInputEditText android:id="@+id/portRemote" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" />
+                            </com.google.android.material.textfield.TextInputLayout>
+                        </LinearLayout>
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                            <com.google.android.material.textfield.TextInputLayout style="@style/FieldHalf" android:hint="Porta HTTP (web)">
+                                <com.google.android.material.textfield.TextInputEditText android:id="@+id/httpPort" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:text="80" />
+                            </com.google.android.material.textfield.TextInputLayout>
+                            <Space android:layout_width="12dp" android:layout_height="1dp" />
+                            <com.google.android.material.textfield.TextInputLayout style="@style/FieldHalf" android:hint="HTTP externa">
+                                <com.google.android.material.textfield.TextInputEditText android:id="@+id/httpPortRemote" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" />
+                            </com.google.android.material.textfield.TextInputLayout>
+                        </LinearLayout>
+                        <TextView style="@style/Hint" android:text="Preencha as externas só se o roteador redireciona uma porta diferente (ex.: 8080 → 80). Para ver as gravações de fora, redirecione as duas portas." />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- 3. acesso -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView style="@style/StepTitle" android:text="3  ·  Login do DVR" />
+
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                        <com.google.android.material.textfield.TextInputLayout style="@style/FieldHalf" android:hint="Usuário">
+                            <com.google.android.material.textfield.TextInputEditText android:id="@+id/user" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="text" android:text="admin" />
+                        </com.google.android.material.textfield.TextInputLayout>
+                        <Space android:layout_width="12dp" android:layout_height="1dp" />
+                        <com.google.android.material.textfield.TextInputLayout style="@style/FieldHalf" android:hint="Senha" app:endIconMode="password_toggle">
+                            <com.google.android.material.textfield.TextInputEditText android:id="@+id/pass" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textPassword" />
+                        </com.google.android.material.textfield.TextInputLayout>
+                    </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnTest"
+                        style="@style/BtnOutline"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="14dp"
+                        android:text="Testar e detectar câmeras"
+                        app:icon="@drawable/ic_refresh" />
+
+                    <com.google.android.material.progressindicator.LinearProgressIndicator
+                        android:id="@+id/testProgress"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:indeterminate="true"
+                        android:visibility="gone"
+                        app:indicatorColor="@color/accent"
+                        app:trackColor="@color/line" />
+
+                    <LinearLayout
+                        android:id="@+id/testBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/pill"
+                        android:orientation="vertical"
+                        android:padding="12dp"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- 4. câmeras -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView style="@style/StepTitle" android:text="4  ·  Câmeras" />
+
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                        <com.google.android.material.textfield.TextInputLayout style="@style/FieldHalf" android:hint="Nº de câmeras">
+                            <com.google.android.material.textfield.TextInputEditText android:id="@+id/channels" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:text="4" />
+                        </com.google.android.material.textfield.TextInputLayout>
+                        <Space android:layout_width="12dp" android:layout_height="1dp" />
+                        <com.google.android.material.textfield.TextInputLayout style="@style/FieldHalf" android:hint="Canal inicial">
+                            <com.google.android.material.textfield.TextInputEditText android:id="@+id/startChannel" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:text="1" />
+                        </com.google.android.material.textfield.TextInputLayout>
+                    </LinearLayout>
+
+                    <TextView style="@style/Hint" android:text="Toque numa câmera abaixo para dar um nome a ela." />
+
+                    <LinearLayout
+                        android:id="@+id/namesBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:orientation="vertical" />
+
+                    <TextView
+                        android:id="@+id/advancedToggle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:paddingVertical="10dp"
+                        android:text="Opções avançadas ▼"
+                        android:textColor="@color/accent"
+                        android:textStyle="bold" />
+
+                    <LinearLayout android:id="@+id/advanced" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                        <com.google.android.material.textfield.TextInputLayout style="@style/Field" android:hint="Caminho RTSP (vazio = padrão Intelbras)">
+                            <com.google.android.material.textfield.TextInputEditText android:id="@+id/path" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textUri" />
+                        </com.google.android.material.textfield.TextInputLayout>
+                        <TextView style="@style/Hint" android:text="Use {ch} para o canal e {st} para a qualidade (0=principal, 1=secundário). Ex.: /cam/realmonitor?channel={ch}&amp;subtype={st}" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
     </ScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/card"
+        android:padding="12dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/save"
+            style="@style/BtnPrimary"
+            android:layout_width="match_parent"
+            android:text="Salvar equipamento"
+            app:icon="@drawable/ic_check" />
+    </LinearLayout>
 </LinearLayout>

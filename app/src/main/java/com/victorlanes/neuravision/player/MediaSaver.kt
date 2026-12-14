@@ -95,6 +95,35 @@ object MediaSaver {
         }
     }
 
+    /** Publica um arquivo MP4 pronto na galeria (Movies/NeuraVision). Devolve a Uri ou null. */
+    fun publishFile(context: Context, src: File, name: String): Uri? = try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val values = ContentValues().apply {
+                put(MediaStore.Video.Media.DISPLAY_NAME, name)
+                put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+                put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/" + ALBUM)
+                put(MediaStore.Video.Media.IS_PENDING, 1)
+            }
+            val cr = context.contentResolver
+            val uri = cr.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
+            if (uri != null) {
+                cr.openOutputStream(uri)?.use { out -> src.inputStream().use { it.copyTo(out) } }
+                cr.update(uri, ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }, null, null)
+            }
+            uri
+        } else {
+            @Suppress("DEPRECATION")
+            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), ALBUM)
+            if (!dir.exists()) dir.mkdirs()
+            val dst = File(dir, name)
+            src.inputStream().use { input -> dst.outputStream().use { input.copyTo(it) } }
+            MediaScannerConnection.scanFile(context, arrayOf(dst.absolutePath), arrayOf("video/mp4"), null)
+            Uri.fromFile(dst)
+        }
+    } catch (e: Exception) {
+        null
+    }
+
     /** Lista as gravações do álbum NeuraVision (galeria). */
     fun listRecordings(context: Context): List<Rec> {
         val out = mutableListOf<Rec>()

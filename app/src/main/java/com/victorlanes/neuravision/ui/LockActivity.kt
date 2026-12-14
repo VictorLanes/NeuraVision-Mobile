@@ -14,6 +14,11 @@ import com.victorlanes.neuravision.databinding.ActivityLockBinding
 /** Entrada no app: biometria (se ativada) e/ou senha/PIN. */
 class LockActivity : AppCompatActivity() {
 
+    companion object {
+        /** true = foi aberta por cima de outra tela; ao desbloquear só fecha e volta para ela. */
+        const val EXTRA_RESUME = "resume"
+    }
+
     private lateinit var b: ActivityLockBinding
     private lateinit var auth: AuthStore
 
@@ -66,6 +71,11 @@ class LockActivity : AppCompatActivity() {
     private fun unlock() {
         Session.unlocked = true
         Session.pausedAt = 0
+        if (intent.getBooleanExtra(EXTRA_RESUME, false)) {
+            finish()
+            overridePendingTransition(0, android.R.anim.fade_out)
+            return
+        }
         startActivity(Intent(this, MainActivity::class.java))
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
         finish()

@@ -10,8 +10,8 @@
     <LinearLayout
         android:id="@+id/topBar"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:background="@color/accent"
+        android:layout_height="52dp"
+        android:background="@color/bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="6dp">
@@ -47,7 +47,7 @@
                 android:layout_height="wrap_content"
                 android:singleLine="true"
                 android:text=""
-                android:textColor="#D8EEFB"
+                android:textColor="@color/muted"
                 android:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>
@@ -209,6 +209,15 @@
             android:layout_height="0dp"
             android:layout_weight="1" />
 
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="12dp"
+            android:paddingTop="4dp"
+            android:text="Arraste para voltar no tempo ·  ■ contínua  ■ movimento"
+            android:textColor="@color/muted"
+            android:textSize="10sp" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="56dp"
@@ -220,21 +229,21 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:orientation="vertical">
+                android:orientation="horizontal">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="■ contínua"
-                    android:textColor="#2FBF71"
-                    android:textSize="10sp" />
+                <ImageView
+                    android:id="@+id/btnRecordings"
+                    style="@style/IconBtn"
+                    android:contentDescription="Gravações"
+                    android:src="@drawable/ic_history"
+                    app:tint="@color/accent" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="■ movimento/alarme"
-                    android:textColor="#F5A623"
-                    android:textSize="10sp" />
+                <ImageView
+                    android:id="@+id/btnDownload"
+                    style="@style/IconBtn"
+                    android:contentDescription="Baixar em MP4"
+                    android:src="@drawable/ic_download"
+                    app:tint="@color/accent" />
             </LinearLayout>
 
             <ImageButton

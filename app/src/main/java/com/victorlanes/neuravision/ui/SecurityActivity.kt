@@ -12,7 +12,7 @@ import com.victorlanes.neuravision.data.AuthStore
 import com.victorlanes.neuravision.databinding.ActivitySecurityBinding
 
 /** Segurança: biometria, PIN e troca de senha da conta. */
-class SecurityActivity : AppCompatActivity() {
+class SecurityActivity : BaseActivity() {
 
     private lateinit var b: ActivitySecurityBinding
     private lateinit var auth: AuthStore
